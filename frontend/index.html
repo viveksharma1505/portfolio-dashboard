@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Monitor · Indian Equities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;
+  --bg2:#0d1117;
+  --bg3:#131a24;
+  --bg4:#1a2332;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.12);
+  --accent:#00e5b0;
+  --accent-dim:rgba(0,229,176,0.12);
+  --accent-dim2:rgba(0,229,176,0.06);
+  --blue:#3b82f6;
+  --blue-dim:rgba(59,130,246,0.12);
+  --amber:#f59e0b;
+  --amber-dim:rgba(245,158,11,0.12);
+  --red:#ef4444;
+  --red-dim:rgba(239,68,68,0.12);
+  --green:#10b981;
+  --green-dim:rgba(16,185,129,0.12);
+  --purple:#a78bfa;
+  --purple-dim:rgba(167,139,250,0.12);
+  --text1:#e8f0fe;
+  --text2:#8b9cbf;
+  --text3:#4a5568;
+  --mono:'IBM Plex Mono',monospace;
+  --serif:'Instrument Serif',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --radius:10px;
+  --radius-sm:6px;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text1);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+
+/* ── SCROLLBAR ─────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* ── TOPBAR ────────────────────────────────────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:56px;
+  background:rgba(7,9,15,0.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-brand{display:flex;align-items:center;gap:12px}
+.brand-mark{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),#00b0ff);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;color:#07090f;letter-spacing:-.5px;
+}
+.brand-text{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand-sub{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px;margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.market-pill{
+  display:flex;align-items:center;gap:7px;
+  padding:5px 12px;border-radius:20px;
+  font-size:11px;font-weight:500;border:1px solid;
+  transition:all .2s;
+}
+.market-pill.open{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:#34d399}
+.market-pill.closed{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.2);color:#f87171}
+.pulse-dot{width:7px;height:7px;border-radius:50%}
+.pulse-dot.open{background:#10b981;box-shadow:0 0 0 0 rgba(16,185,129,.4);animation:pulse 2s infinite}
+.pulse-dot.closed{background:#ef4444}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.4)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.refresh-btn{
+  display:flex;align-items:center;gap:7px;
+  padding:7px 16px;border-radius:var(--radius-sm);
+  background:var(--accent-dim);border:1px solid rgba(0,229,176,0.25);
+  color:var(--accent);font-size:12px;font-weight:500;font-family:var(--sans);
+  cursor:pointer;transition:all .2s;
+}
+.refresh-btn:hover{background:rgba(0,229,176,0.2)}
+.time-display{font-family:var(--mono);font-size:11px;color:var(--text3)}
+
+/* ── LAYOUT ──────────────────────────────────────────────────────────────── */
+.layout{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{
+  width:220px;flex-shrink:0;
+  padding:20px 0;
+  border-right:1px solid var(--border);
+  background:var(--bg2);
+  position:sticky;top:56px;height:calc(100vh - 56px);
+  overflow-y:auto;
+}
+.nav-section{padding:8px 16px 4px;font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 18px;cursor:pointer;
+  font-size:13px;color:var(--text2);
+  border-left:2px solid transparent;
+  transition:all .15s;margin-bottom:1px;
+}
+.nav-item i{font-size:16px;width:18px;text-align:center}
+.nav-item:hover{color:var(--text1);background:rgba(255,255,255,0.03);border-left-color:var(--border2)}
+.nav-item.active{color:var(--accent);background:var(--accent-dim2);border-left-color:var(--accent)}
+.nav-divider{height:1px;background:var(--border);margin:10px 16px}
+
+.content{flex:1;padding:24px 28px;max-width:1280px;overflow-x:hidden}
+
+/* ── SECTION TITLES ──────────────────────────────────────────────────────── */
+.section{margin-bottom:28px}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:13px;font-weight:600;color:var(--text1);display:flex;align-items:center;gap:8px}
+.section-title i{font-size:16px;color:var(--text3)}
+.section-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* ── METRIC CARDS ─────────────────────────────────────────────────────────── */
+.metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.metric{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;
+}
+.metric::after{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;border-radius:2px 2px 0 0}
+.metric.teal::after{background:var(--accent)}
+.metric.blue::after{background:var(--blue)}
+.metric.green::after{background:var(--green)}
+.metric.amber::after{background:var(--amber)}
+.metric.purple::after{background:var(--purple)}
+.metric-icon{position:absolute;top:14px;right:14px;font-size:20px;opacity:.15}
+.metric-lbl{font-size:10px;color:var(--text2);font-weight:500;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.metric-val{font-size:24px;font-weight:600;font-family:var(--mono);line-height:1;letter-spacing:-.02em}
+.metric-val.pos{color:#34d399}
+.metric-val.neg{color:#f87171}
+.metric-val.neu{color:var(--text1)}
+.metric-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:500;font-family:var(--mono);margin-top:7px}
+.metric-badge.pos{background:rgba(52,211,153,0.15);color:#34d399}
+.metric-badge.neg{background:rgba(248,113,113,0.15);color:#f87171}
+.metric-badge.neu{background:rgba(139,156,191,0.12);color:var(--text2)}
+
+/* ── PROGRESS SECTION ─────────────────────────────────────────────────────── */
+.progress-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px 24px;
+}
+.progress-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.progress-title{font-size:14px;font-weight:600}
+.target-badge{
+  font-size:11px;padding:4px 12px;border-radius:12px;font-family:var(--mono);font-weight:500;
+  background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,0.25);
+}
+.bar-track{height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden;margin-bottom:10px}
+.bar-fill{height:100%;border-radius:5px;transition:width 1s cubic-bezier(.4,0,.2,1);position:relative}
+.bar-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:3px;background:white;border-radius:2px;opacity:.5;animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:.5}50%{opacity:.2}}
+.stats-row{display:flex;gap:0;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+.stat-item{flex:1;text-align:center;padding:0 8px;border-right:1px solid var(--border)}
+.stat-item:last-child{border-right:none}
+.stat-label{font-size:10px;color:var(--text3);font-weight:500;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.stat-value{font-size:15px;font-weight:600;font-family:var(--mono);letter-spacing:-.01em}
+
+/* ── CARDS ────────────────────────────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--border);
+}
+.card-title{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--text1);display:flex;align-items:center;gap:7px}
+.card-title i{font-size:15px;color:var(--text3)}
+.card-actions{display:flex;gap:6px}
+.ic-btn{
+  width:28px;height:28px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;border:1px solid var(--border);
+  color:var(--text2);font-size:14px;cursor:pointer;transition:all .15s;
+}
+.ic-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── TABLE ────────────────────────────────────────────────────────────────── */
+.tbl-scroll{overflow-x:auto;overflow-y:auto;max-height:440px}
+table.data{width:100%;border-collapse:collapse;font-size:12px}
+table.data th{
+  padding:9px 14px;
+  text-align:left;font-size:10px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--text3);
+  border-bottom:1px solid var(--border);
+  background:var(--bg3);position:sticky;top:0;z-index:2;
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+table.data th:hover{color:var(--accent)}
+table.data th.sorted-asc::after{content:' ↑';color:var(--accent)}
+table.data th.sorted-desc::after{content:' ↓';color:var(--accent)}
+table.data td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.03);white-space:nowrap;font-family:var(--mono);font-size:11px;vertical-align:middle}
+table.data tr:hover td{background:rgba(255,255,255,0.025)}
+table.data tr.row-gain td:first-child{box-shadow:inset 2px 0 0 var(--green)}
+table.data tr.row-loss td:first-child{box-shadow:inset 2px 0 0 var(--red)}
+.sname{font-family:var(--sans);font-size:12px;font-weight:500;color:var(--text1)}
+.sticker{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:1px}
+.pos{color:#34d399}.neg{color:#f87171}.neu{color:var(--text2)}
+.tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:600;font-family:var(--sans);letter-spacing:.03em;text-transform:uppercase}
+
+/* Sector tag colors */
+.tag-tech{background:rgba(59,130,246,.15);color:#93c5fd}
+.tag-fin{background:rgba(16,185,129,.15);color:#6ee7b7}
+.tag-infra{background:rgba(245,158,11,.15);color:#fcd34d}
+.tag-energy{background:rgba(239,68,68,.15);color:#fca5a5}
+.tag-consumer{background:rgba(167,139,250,.15);color:#c4b5fd}
+.tag-industrial{background:rgba(236,72,153,.15);color:#f9a8d4}
+.tag-health{background:rgba(52,211,153,.15);color:#6ee7b7}
+.tag-aviation{background:rgba(251,146,60,.15);color:#fdba74}
+.tag-exchange{background:rgba(96,165,250,.15);color:#bfdbfe}
+
+/* Signal badges */
+.sig{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:4px;font-size:9px;font-weight:700;font-family:var(--sans);letter-spacing:.05em;text-transform:uppercase}
+.sig-buy{background:rgba(16,185,129,.2);color:#34d399;border:1px solid rgba(16,185,129,.3)}
+.sig-sell{background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.sig-hold{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.2)}
+.sig-watch{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.2)}
+.sig-trim{background:rgba(251,146,60,.15);color:#fdba74;border:1px solid rgba(251,146,60,.2)}
+
+/* ── FILTER BAR ───────────────────────────────────────────────────────────── */
+.filter-row{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center}
+.inp{background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text1);padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;font-family:var(--sans);transition:border-color .15s}
+.inp::placeholder{color:var(--text3)}
+.inp:focus{outline:none;border-color:rgba(0,229,176,.4)}
+.sel{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 10px;border-radius:var(--radius-sm);font-size:11px;font-family:var(--sans);cursor:pointer}
+.sel:focus{outline:none;border-color:rgba(0,229,176,.4)}
+.sel option{background:var(--bg3)}
+.count-badge{margin-left:auto;font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+/* ── GRID LAYOUTS ─────────────────────────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-2-1{display:grid;grid-template-columns:1fr 360px;gap:16px}
+
+/* ── GAINERS / LOSERS ─────────────────────────────────────────────────────── */
+.gl-wrap{padding:12px 18px}
+.gl-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid rgba(255,255,255,.03);
+}
+.gl-row:last-child{border-bottom:none}
+.gl-left{display:flex;flex-direction:column;gap:2px}
+.gl-name{font-size:12px;font-weight:500}
+.gl-meta{font-size:10px;color:var(--text2);font-family:var(--mono)}
+.gl-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.gl-pct{font-size:15px;font-weight:600;font-family:var(--mono)}
+.gl-rec{font-size:9px;color:var(--text2);max-width:130px;text-align:right;line-height:1.4}
+
+/* ── FLAGS ────────────────────────────────────────────────────────────────── */
+.flag-list{padding:12px 18px;display:flex;flex-direction:column;gap:8px}
+.flag{background:rgba(255,255,255,.025);border-radius:8px;padding:10px 14px;border-left:3px solid}
+.flag.green{border-left-color:var(--green)}
+.flag.red{border-left-color:var(--red)}
+.flag.amber{border-left-color:var(--amber)}
+.flag-name{font-size:12px;font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+.flag-desc{font-size:11px;color:var(--text2);line-height:1.5}
+
+/* ── RISK ─────────────────────────────────────────────────────────────────── */
+.risk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px 18px}
+.risk-card{background:var(--bg3);border-radius:8px;padding:12px 14px;border-left:3px solid}
+.risk-card.low{border-left-color:var(--green)}
+.risk-card.med{border-left-color:var(--amber)}
+.risk-card.high{border-left-color:var(--red)}
+.risk-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.risk-val{font-size:22px;font-weight:600;font-family:var(--mono)}
+.risk-sub{font-size:10px;color:var(--text2);margin-top:3px}
+
+/* ── HEATMAP ─────────────────────────────────────────────────────────────── */
+.heatmap-wrap{overflow-x:auto;padding:16px 18px}
+.heatmap{border-collapse:collapse;font-size:9px;width:100%}
+.heatmap th,.heatmap td{padding:5px 8px;text-align:center;border:1px solid rgba(255,255,255,.04);font-family:var(--mono)}
+.heatmap th{background:var(--bg3);color:var(--text3);font-size:9px;font-family:var(--sans)}
+
+/* ── SECTOR CHARTS ────────────────────────────────────────────────────────── */
+.chart-wrap{position:relative;padding:16px 18px}
+
+/* ── FORMS ─────────────────────────────────────────────────────────────────── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-lbl{font-size:11px;color:var(--text2);font-weight:500}
+.form-inp{background:var(--bg3);border:1px solid var(--border);color:var(--text1);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-family:var(--sans)}
+.form-inp:focus{outline:none;border-color:rgba(0,229,176,.4)}
+.form-inp::placeholder{color:var(--text3)}
+.btn-primary{background:var(--accent);color:#07090f;padding:9px 22px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:var(--sans);cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.88}
+.btn-danger{background:var(--red-dim);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:8px 18px;border-radius:var(--radius-sm);font-size:12px;font-family:var(--sans);cursor:pointer}
+.btn-danger:hover{background:rgba(239,68,68,.25)}
+.msg-ok{font-size:11px;color:var(--accent)}
+.msg-err{font-size:11px;color:#f87171}
+
+/* ── AI ANALYST SECTION ──────────────────────────────────────────────────── */
+.ai-intro{
+  background:linear-gradient(135deg,rgba(0,229,176,.06) 0%,rgba(59,130,246,.06) 100%);
+  border:1px solid rgba(0,229,176,.15);border-radius:var(--radius);
+  padding:20px 24px;margin-bottom:20px;display:flex;align-items:flex-start;gap:16px;
+}
+.ai-icon{
+  width:44px;height:44px;flex-shrink:0;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#00b0ff);
+  display:flex;align-items:center;justify-content:center;font-size:22px;color:#07090f;
+}
+.ai-intro-text h3{font-size:15px;font-weight:600;margin-bottom:4px;font-family:var(--serif);font-style:italic}
+.ai-intro-text p{font-size:12px;color:var(--text2);line-height:1.6}
+.analyze-btn{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  background:var(--accent);color:#07090f;padding:9px 20px;border:none;
+  border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:var(--sans);
+  cursor:pointer;transition:opacity .15s;
+}
+.analyze-btn:hover{opacity:.85}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Analysis cards grid */
+.analysis-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.analysis-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;transition:border-color .2s;
+}
+.analysis-card:hover{border-color:var(--border2)}
+.analysis-card-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--border);
+}
+.analysis-stock-name{font-size:13px;font-weight:600}
+.analysis-sector{font-size:10px;color:var(--text2)}
+.analysis-card-body{padding:12px 16px}
+.analysis-insight{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:10px}
+.analysis-footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,.04)}
+.analysis-meta{font-size:10px;color:var(--text3)}
+.signal-indicator{display:flex;align-items:center;gap:6px}
+
+/* Portfolio summary panel */
+.portfolio-summary-ai{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  margin-bottom:20px;overflow:hidden;
+}
+.summary-ai-body{padding:20px 24px}
+.summary-ai-title{font-size:16px;font-weight:600;font-family:var(--serif);font-style:italic;margin-bottom:12px;color:var(--text1);display:flex;align-items:center;gap:10px}
+.summary-ai-text{font-size:13px;color:var(--text2);line-height:1.8}
+.summary-ai-text strong{color:var(--text1);font-weight:500}
+.summary-insight-list{margin:12px 0 0 0;display:flex;flex-direction:column;gap:8px}
+.insight-row{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 14px;background:var(--bg3);border-radius:8px;
+}
+.insight-icon{font-size:16px;margin-top:1px;flex-shrink:0}
+.insight-text{font-size:12px;color:var(--text2);line-height:1.55}
+.insight-text strong{color:var(--text1)}
+
+/* Loading state */
+.ai-loading{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:48px 24px;gap:16px;
+}
+.ai-spinner{
+  width:40px;height:40px;border:2px solid rgba(0,229,176,.15);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loading-text{font-size:13px;color:var(--text2)}
+.ai-loading-sub{font-size:11px;color:var(--text3)}
+
+/* Streaming effect */
+.streaming-text::after{content:'▋';animation:blink-cursor .7s infinite;color:var(--accent)}
+@keyframes blink-cursor{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── SECTIONS (scroll targets) ─────────────────────────────────────────────── */
+[data-section]{display:none}
+[data-section].active{display:block}
+
+/* ── MINI TABLE ────────────────────────────────────────────────────────────── */
+.mini-info{padding:12px 18px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-stat{background:var(--bg3);border-radius:6px;padding:8px 12px}
+.mini-lbl{font-size:10px;color:var(--text3);margin-bottom:2px}
+.mini-val{font-size:14px;font-weight:600;font-family:var(--mono)}
+
+/* ── API NOTICE ────────────────────────────────────────────────────────────── */
+.api-notice{
+  background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);
+  border-radius:8px;padding:10px 14px;font-size:11px;color:var(--text2);
+  margin:0 18px 14px;line-height:1.6;
+}
+.api-notice strong{color:var(--blue)}
+
+/* ── FOOTER ───────────────────────────────────────────────────────────────── */
+.footer{
+  border-top:1px solid var(--border);padding:16px 28px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;color:var(--text3);background:var(--bg2);
+}
+
+/* ── SPINNER on refresh icon ─────────────────────────────────────────────── */
+@keyframes rot{to{transform:rotate(360deg)}}
+.spin{animation:rot .8s linear infinite;display:inline-block}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media(max-width:1100px){
+  .metrics-grid{grid-template-columns:repeat(3,1fr)}
+  .grid-2-1{grid-template-columns:1fr}
+  .risk-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:800px){
+  .sidebar{display:none}
+  .content{padding:16px}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .analysis-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ─────────────────────────────────────────────────────────────── -->
+<header class="topbar" role="banner">
+  <div class="topbar-brand">
+    <div class="brand-mark">PM</div>
+    <div>
+      <div class="brand-text">Portfolio Monitor</div>
+      <div class="brand-sub">
+        <i class="ti ti-map-pin" style="font-size:11px"></i>
+        NSE · BSE · Indian Equities
+      </div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="market-pill closed" id="marketPill">
+      <span class="pulse-dot closed" id="mDot"></span>
+      <span id="mText">Checking...</span>
+    </div>
+    <div class="time-display" id="clockDisplay">—</div>
+    <button class="refresh-btn" onclick="fetchAllPrices()" id="refreshBtn">
+      <i class="ti ti-refresh" id="refreshIcon"></i>
+      Refresh Prices
+    </button>
+  </div>
+</header>
+
+<!-- ── LAYOUT ─────────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" role="navigation" aria-label="Dashboard sections">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showSection('overview',this)">
+      <i class="ti ti-dashboard" aria-hidden="true"></i> Dashboard
+    </div>
+    <div class="nav-item" onclick="showSection('holdings',this)">
+      <i class="ti ti-list-details" aria-hidden="true"></i> Holdings
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">Analysis</div>
+    <div class="nav-item" onclick="showSection('sectors',this)">
+      <i class="ti ti-chart-pie" aria-hidden="true"></i> Sector View
+    </div>
+    <div class="nav-item" onclick="showSection('risk',this)">
+      <i class="ti ti-shield-check" aria-hidden="true"></i> Risk Metrics
+    </div>
+    <div class="nav-item" onclick="showSection('opportunities',this)">
+      <i class="ti ti-bolt" aria-hidden="true"></i> Opportunities
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">Intelligence</div>
+    <div class="nav-item" onclick="showSection('analyst',this)">
+      <i class="ti ti-brain" aria-hidden="true"></i> AI Analyst
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">Settings</div>
+    <div class="nav-item" onclick="showSection('manage',this)">
+      <i class="ti ti-settings" aria-hidden="true"></i> Manage Portfolio
+    </div>
+  </nav>
+
+  <!-- CONTENT -->
+  <main class="content" role="main">
+
+    <!-- ── OVERVIEW ─────────────────────────────────────────────────────── -->
+    <div data-section="overview" class="active">
+
+      <div class="section-hdr" style="margin-bottom:20px">
+        <div>
+          <div class="section-title" style="font-size:16px">
+            Portfolio Dashboard
+          </div>
+          <div class="section-sub" id="lastUpdatedText">Live data · Click Refresh to update prices</div>
+        </div>
+        <button onclick="downloadCSV()" style="display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:7px 14px;border-radius:var(--radius-sm);font-size:12px;font-family:var(--sans);cursor:pointer">
+          <i class="ti ti-download" aria-hidden="true"></i> Export CSV
+        </button>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-grid" style="margin-bottom:16px">
+        <div class="metric teal">
+          <i class="ti ti-currency-rupee metric-icon" aria-hidden="true"></i>
+          <div class="metric-lbl">Portfolio Value</div>
+          <div class="metric-val neu" id="m-value">—</div>
+          <div id="m-value-badge"><span class="metric-badge neu">Loading...</span></div>
+        </div>
+        <div class="metric blue">
+          <i class="ti ti-trending-up metric-icon" aria-hidden="true"></i>
+          <div class="metric-lbl">Day P&amp;L</div>
+          <div class="metric-val neu" id="m-daypnl">—</div>
+          <div id="m-daypnl-badge"><span class="metric-badge neu">—</span></div>
+        </div>
+        <div class="metric green">
+          <i class="ti ti-chart-line metric-icon" aria-hidden="true"></i>
+          <div class="metric-lbl">Total Unrealised P&amp;L</div>
+          <div class="metric-val neu" id="m-pnl">—</div>
+          <div id="m-pnl-badge"><span class="metric-badge neu">—</span></div>
+        </div>
+        <div class="metric amber">
+          <i class="ti ti-target metric-icon" aria-hidden="true"></i>
+          <div class="metric-lbl">Est. CAGR</div>
+          <div class="metric-val neu" id="m-cagr">—</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px">Target: 20%</div>
+        </div>
+        <div class="metric purple">
+          <i class="ti ti-briefcase metric-icon" aria-hidden="true"></i>
+          <div class="metric-lbl">Holdings</div>
+          <div class="metric-val neu" id="m-count">39</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px" id="m-sectors-txt">— sectors</div>
+        </div>
+      </div>
+
+      <!-- CAGR Progress -->
+      <div class="progress-card" style="margin-bottom:16px">
+        <div class="progress-header">
+          <div>
+            <div class="progress-title">Performance vs 20% CAGR Target</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">Estimated annualised return since entry</div>
+          </div>
+          <div id="prog-badge"><span class="target-badge" id="progStatus">— Calculating...</span></div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="progFill" style="width:0%;background:var(--accent)"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:12px">
+          <span>0%</span><span>10%</span><span style="color:var(--amber)">20% Target</span><span>30%</span><span>40%+</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-label">Invested</div><div class="stat-value" id="stat-inv">—</div></div>
+          <div class="stat-item"><div class="stat-label">Market Value</div><div class="stat-value" id="stat-cur">—</div></div>
+          <div class="stat-item"><div class="stat-label">Unrealised Gain</div><div class="stat-value" id="stat-gain">—</div></div>
+          <div class="stat-item"><div class="stat-label">Overall Return</div><div class="stat-value" id="stat-ret">—</div></div>
+          <div class="stat-item"><div class="stat-label">Est. CAGR</div><div class="stat-value" id="stat-cagr">—</div></div>
+        </div>
+      </div>
+
+      <!-- Quick top gainers/losers on overview -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title"><i class="ti ti-trending-up" aria-hidden="true"></i> Top Gainers</span>
+          </div>
+          <div class="gl-wrap" id="ov-gainers"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title"><i class="ti ti-trending-down" aria-hidden="true"></i> Top Losers</span>
+          </div>
+          <div class="gl-wrap" id="ov-losers"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HOLDINGS ──────────────────────────────────────────────────────── -->
+    <div data-section="holdings">
+      <div class="section-hdr"><div><div class="section-title"><i class="ti ti-list-details" aria-hidden="true"></i> All Holdings</div><div class="section-sub">Click column headers to sort</div></div></div>
+      <div class="card">
+        <div class="filter-row">
+          <input class="inp" style="width:180px" type="text" placeholder="Search stock..." id="searchInp" oninput="renderHoldingsTable()">
+          <select class="sel" id="sectorFilter" onchange="renderHoldingsTable()">
+            <option value="">All Sectors</option>
+          </select>
+          <select class="sel" id="signalFilter" onchange="renderHoldingsTable()">
+            <option value="">All Signals</option>
+            <option value="BUY">Buy</option>
+            <option value="SELL">Sell</option>
+            <option value="HOLD">Hold</option>
+            <option value="TRIM">Trim</option>
+          </select>
+          <select class="sel" id="sortField" onchange="renderHoldingsTable()">
+            <option value="pct">Sort: Return %</option>
+            <option value="value">Sort: Value</option>
+            <option value="pnl">Sort: P&amp;L</option>
+            <option value="weight">Sort: Weight</option>
+            <option value="name">Sort: Name</option>
+          </select>
+          <select class="sel" id="sortDir" onchange="renderHoldingsTable()">
+            <option value="desc">Desc</option>
+            <option value="asc">Asc</option>
+          </select>
+          <button onclick="downloadCSV()" style="display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:var(--radius-sm);font-size:11px;font-family:var(--sans);cursor:pointer"><i class="ti ti-download" aria-hidden="true"></i> CSV</button>
+          <span class="count-badge" id="tableCount">— stocks</span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="data" aria-label="Portfolio holdings table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th onclick="setSortField('name')">Stock</th>
+                <th>Sector</th>
+                <th>Qty</th>
+                <th>Avg Cost</th>
+                <th>CMP</th>
+                <th onclick="setSortField('value')">Value</th>
+                <th onclick="setSortField('pnl')">P&amp;L</th>
+                <th onclick="setSortField('pct')">Return %</th>
+                <th onclick="setSortField('weight')">Weight</th>
+                <th>Signal</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTbody"></tbody>
+          </table>
+        </div>
+        <div style="padding:10px 16px;display:flex;gap:20px;font-size:10px;color:var(--text3);border-top:1px solid var(--border)">
+          <span>🟢 Left border = outperforming portfolio avg</span>
+          <span>🔴 Left border = underperforming portfolio avg</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTORS ───────────────────────────────────────────────────────── -->
+    <div data-section="sectors">
+      <div class="section-hdr"><div class="section-title"><i class="ti ti-chart-pie" aria-hidden="true"></i> Sector Allocation Analysis</div></div>
+      <div class="grid-2-1" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-chart-donut" aria-hidden="true"></i> Portfolio Sector Weights</span></div>
+          <div class="chart-wrap" style="height:320px">
+            <canvas id="sectorChart" role="img" aria-label="Doughnut chart of sector allocation">Sector allocation across Technology, Financials, Infrastructure and others.</canvas>
+          </div>
+          <div id="sectorLegend" style="padding:0 18px 18px;display:flex;flex-wrap:wrap;gap:8px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title"><i class="ti ti-chart-bar" aria-hidden="true"></i> vs Nifty 50 Benchmark</span></div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="benchChart" role="img" aria-label="Bar chart comparing portfolio vs benchmark sector weights">Portfolio versus Nifty 50 benchmark comparison.</canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title"><i class="ti ti-adjustments" aria-hidden="true"></i> Rebalancing Signals</span></div>
+            <div class="flag-list" id="rebalSignals"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RISK ──────────────────────────────────────────────────────────── -->
+    <div data-section="risk">
+      <div class="section-hdr"><div class="section-title"><i class="ti ti-shield-check" aria-hidden="true"></i> Risk Metrics</div></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hdr"><span class="card-title">Portfolio Risk Overview</span></div>
+        <div class="risk-grid" id="riskOverview"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-activity" aria-hidden="true"></i> Beta &amp; Risk per Holding</span></div>
+          <div class="tbl-scroll" style="max-height:400px">
+            <table class="data" aria-label="Risk metrics per holding">
+              <thead><tr><th>Stock</th><th>Sector</th><th>Beta</th><th>Risk</th><th>Weight %</th><th>52W Range</th></tr></thead>
+              <tbody id="riskTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-grid-dots" aria-hidden="true"></i> Correlation Heatmap (Top 10)</span></div>
+          <div class="heatmap-wrap" id="heatmapDiv"></div>
+          <div style="padding:0 18px 12px;font-size:10px;color:var(--text3)">Sector-based estimated correlations. Green = high positive, red = negative correlation.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── OPPORTUNITIES ─────────────────────────────────────────────────── -->
+    <div data-section="opportunities">
+      <div class="section-hdr"><div class="section-title"><i class="ti ti-bolt" aria-hidden="true"></i> Trading Opportunities</div></div>
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-trending-up" style="color:var(--green)" aria-hidden="true"></i> Top 5 Gainers</span></div>
+          <div class="gl-wrap" id="gainers"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-trending-down" style="color:var(--red)" aria-hidden="true"></i> Top 5 Losers</span></div>
+          <div class="gl-wrap" id="losers"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-flag" aria-hidden="true"></i> Action Flags</span></div>
+          <div class="flag-list" id="flagsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AI ANALYST ─────────────────────────────────────────────────────── -->
+    <div data-section="analyst">
+      <div class="section-hdr">
+        <div>
+          <div class="section-title" style="font-size:16px"><i class="ti ti-brain" aria-hidden="true"></i> AI Portfolio Analyst</div>
+          <div class="section-sub">Powered by Claude · Deep fundamental analysis for each holding</div>
+        </div>
+      </div>
+
+      <div class="ai-intro">
+        <div class="ai-icon">🧠</div>
+        <div class="ai-intro-text">
+          <h3>Fund Manager Intelligence Report</h3>
+          <p>Get a comprehensive analysis of your entire portfolio — what's working, what's not, and specific buy/sell/hold/trim recommendations for every holding. The AI examines sector dynamics, valuation, momentum, and portfolio construction to deliver actionable fund-manager grade insights.</p>
+          <button class="analyze-btn" id="analyzeBtn" onclick="runPortfolioAnalysis()">
+            <i class="ti ti-brain" aria-hidden="true"></i>
+            Run Full Portfolio Analysis
+          </button>
+        </div>
+      </div>
+
+      <div id="aiOutput" style="display:none">
+        <!-- Summary -->
+        <div class="portfolio-summary-ai" id="aiSummaryCard">
+          <div class="card-hdr">
+            <span class="card-title"><i class="ti ti-report-analytics" aria-hidden="true"></i> Executive Portfolio Summary</span>
+            <span style="font-size:10px;color:var(--text3);font-family:var(--mono)" id="analysisTimestamp"></span>
+          </div>
+          <div class="summary-ai-body">
+            <div class="summary-ai-title">📊 Fund Manager Assessment</div>
+            <div class="summary-ai-text" id="aiSummaryText"></div>
+            <div class="summary-insight-list" id="aiInsightsList"></div>
+          </div>
+        </div>
+
+        <!-- Stock cards -->
+        <div class="section-hdr">
+          <div class="section-title"><i class="ti ti-cards" aria-hidden="true"></i> Stock-by-Stock Analysis</div>
+          <div style="font-size:11px;color:var(--text3)" id="aiProgressText"></div>
+        </div>
+        <div class="analysis-grid" id="aiStockCards"></div>
+      </div>
+
+      <div id="aiLoadingState" style="display:none">
+        <div class="ai-loading">
+          <div class="ai-spinner"></div>
+          <div class="ai-loading-text" id="aiLoadingMsg">Analysing portfolio...</div>
+          <div class="ai-loading-sub" id="aiLoadingSub">Reviewing sector dynamics, valuations, and momentum signals</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MANAGE ─────────────────────────────────────────────────────────── -->
+    <div data-section="manage">
+      <div class="section-hdr"><div class="section-title"><i class="ti ti-settings" aria-hidden="true"></i> Manage Portfolio</div></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title"><i class="ti ti-plus" aria-hidden="true"></i> Add / Update Holding</span></div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-lbl">Stock Name *</label><input class="form-inp" id="f-name" placeholder="e.g. Infosys"></div>
+            <div class="form-group"><label class="form-lbl">NSE Symbol *</label><input class="form-inp" id="f-ticker" placeholder="e.g. INFY"></div>
+            <div class="form-group"><label class="form-lbl">Quantity *</label><input class="form-inp" type="number" id="f-qty" placeholder="100"></div>
+            <div class="form-group"><label class="form-lbl">Avg Buy Price (₹) *</label><input class="form-inp" type="number" id="f-entry" placeholder="1500"></div>
+            <div class="form-group">
+              <label class="form-lbl">Sector</label>
+              <select class="form-inp" id="f-sector">
+                <option>Technology</option><option>Financials</option><option>Infrastructure</option>
+                <option>Energy</option><option>Consumer</option><option>Industrial</option>
+                <option>Healthcare</option><option>Aviation</option><option>Exchange</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-lbl">Est. Beta</label><input class="form-inp" type="number" id="f-beta" placeholder="1.2" step="0.1"></div>
+            <div class="form-group full" style="flex-direction:row;align-items:center;gap:12px">
+              <button class="btn-primary" onclick="addOrUpdateHolding()">Save Holding</button>
+              <span id="formMsg" class="msg-ok"></span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-hdr"><span class="card-title"><i class="ti ti-trash" aria-hidden="true"></i> Remove Holding</span></div>
+            <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+              <div class="form-group"><label class="form-lbl">Select stock</label><select class="form-inp" id="removeSelect"></select></div>
+              <button class="btn-danger" onclick="removeHolding()">Remove Holding</button>
+              <span id="removeMsg" class="msg-err"></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title"><i class="ti ti-api" aria-hidden="true"></i> API Configuration</span></div>
+            <div style="padding:16px;font-size:12px;color:var(--text2);line-height:1.8">
+              <p style="margin-bottom:8px">Live prices fetched via Yahoo Finance (.NS suffix). For production, integrate:</p>
+              <ul style="margin-left:16px;color:var(--text2)">
+                <li><strong style="color:var(--text1)">Upstox API</strong> — Free personal use</li>
+                <li><strong style="color:var(--text1)">Zerodha Kite Connect</strong> — ₹2,000/mo</li>
+                <li><strong style="color:var(--text1)">Alpha Vantage</strong> — 25 calls/day free</li>
+                <li><strong style="color:var(--text1)">NSE Official</strong> — Enterprise licensing</li>
+              </ul>
+              <div class="api-notice" style="margin:12px 0 0">
+                <strong>Backend server</strong>: Run <code style="font-family:var(--mono)">node backend/server.js</code> on port 3001 for server-side price fetching with caching.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer class="footer">
+  <span>Portfolio Monitor · Indian Equities Dashboard</span>
+  <span>Prices via Yahoo Finance · Not financial advice · For personal use only</span>
+  <span id="footerTime"></span>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// PORTFOLIO DATA — your 39 holdings
+// ═══════════════════════════════════════════════════════════════════════════
+let PORTFOLIO = [
+  {name:'Anant Raj',      sym:'ANANTRAJ',  qty:332,  entry:316,   sector:'Infrastructure', beta:1.4},
+  {name:'Anup Engg',      sym:'ANUPENG',   qty:135,  entry:2420,  sector:'Industrial',     beta:1.2},
+  {name:'Atlanta Electricals',sym:'ATLANTA',qty:124, entry:580,   sector:'Infrastructure', beta:1.3},
+  {name:'Awfis Space Soln',sym:'AWFIS',    qty:525,  entry:490,   sector:'Consumer',       beta:1.5},
+  {name:'Balu Forge',     sym:'BALUFORGE', qty:1702, entry:810,   sector:'Industrial',     beta:1.6},
+  {name:'BEL',            sym:'BEL',       qty:1380, entry:185,   sector:'Industrial',     beta:0.9},
+  {name:'Blackbuck',      sym:'BLACKBUCK', qty:294,  entry:440,   sector:'Technology',     beta:1.8},
+  {name:'BLS Int',        sym:'BLS',       qty:999,  entry:425,   sector:'Consumer',       beta:1.3},
+  {name:'BSE',            sym:'BSE',       qty:93,   entry:2200,  sector:'Exchange',       beta:1.1},
+  {name:'Car trade',      sym:'CARTRADE',  qty:59,   entry:820,   sector:'Technology',     beta:1.7},
+  {name:'Coforge',        sym:'COFORGE',   qty:282,  entry:5200,  sector:'Technology',     beta:1.2},
+  {name:'Crizac',         sym:'CRIZAC',    qty:737,  entry:620,   sector:'Consumer',       beta:1.4},
+  {name:'Dixon Tech',     sym:'DIXON',     qty:20,   entry:14000, sector:'Technology',     beta:1.5},
+  {name:'Emmvee',         sym:'EMMVEE',    qty:156,  entry:1100,  sector:'Energy',         beta:1.3},
+  {name:'Garuda Cons',    sym:'GARUDACNS', qty:925,  entry:180,   sector:'Infrastructure', beta:1.6},
+  {name:'Geojit FS',      sym:'GEOJITFSL', qty:6162, entry:75,    sector:'Financials',     beta:1.0},
+  {name:'Gold Fund',      sym:'GOLDBEES',  qty:2951, entry:42,    sector:'Financials',     beta:0.3},
+  {name:'Gravita India',  sym:'GRAVITA',   qty:164,  entry:1600,  sector:'Industrial',     beta:1.4},
+  {name:'Indigo',         sym:'INDIGO',    qty:32,   entry:3800,  sector:'Aviation',       beta:1.2},
+  {name:'Interarch Build',sym:'INTERARCH', qty:144,  entry:1350,  sector:'Infrastructure', beta:1.5},
+  {name:'Ixigo',          sym:'IXIGO',     qty:1499, entry:185,   sector:'Technology',     beta:2.0},
+  {name:'Jain Resource Rec',sym:'JAINRES', qty:1,    entry:250,   sector:'Industrial',     beta:1.5},
+  {name:'KPI Green',      sym:'KPIGREEN',  qty:972,  entry:400,   sector:'Energy',         beta:1.7},
+  {name:'Liquid Fund',    sym:'LIQUIDBEES',qty:0,    entry:1,     sector:'Financials',     beta:0.1},
+  {name:'MCX',            sym:'MCX',       qty:145,  entry:3000,  sector:'Exchange',       beta:0.9},
+  {name:'MO FS',          sym:'MOTILALOFS',qty:646,  entry:620,   sector:'Financials',     beta:1.3},
+  {name:'Paytm',          sym:'PAYTM',     qty:394,  entry:700,   sector:'Technology',     beta:2.1},
+  {name:'Persistent',     sym:'PERSISTENT',qty:29,   entry:5000,  sector:'Technology',     beta:1.1},
+  {name:'PGEL',           sym:'PGEL',      qty:1209, entry:430,   sector:'Infrastructure', beta:1.5},
+  {name:'Polycab',        sym:'POLYCAB',   qty:114,  entry:5200,  sector:'Industrial',     beta:0.9},
+  {name:'Shailey Engg',   sym:'SHAILEYENG',qty:618,  entry:220,   sector:'Industrial',     beta:1.4},
+  {name:'TARIL',          sym:'TARIL',     qty:1084, entry:520,   sector:'Infrastructure', beta:1.6},
+  {name:'Triveni Turbine',sym:'TRITURBINE',qty:535,  entry:320,   sector:'Industrial',     beta:1.1},
+  {name:'Vintage Coffee', sym:'VINTCOFFEE',qty:181,  entry:450,   sector:'Consumer',       beta:1.5},
+  {name:'Vishal Mega Mart',sym:'VISHAL',   qty:1399, entry:105,   sector:'Consumer',       beta:1.2},
+  {name:'Waree Energies', sym:'WAAREEENER',qty:27,   entry:2200,  sector:'Energy',         beta:1.8},
+  {name:'Yatharth Hosp',  sym:'YATHARTH', qty:108,   entry:580,   sector:'Healthcare',     beta:0.9},
+  {name:'Zaggle',         sym:'ZAGGLE',    qty:1265, entry:320,   sector:'Technology',     beta:1.9},
+  {name:'Zomato',         sym:'ZOMATO',    qty:5109, entry:105,   sector:'Technology',     beta:1.8},
+];
+
+// Realistic NSE price estimates (May 2025)
+const PRICE_ESTIMATES = {
+  'Anant Raj':292,'Anup Engg':2680,'Atlanta Electricals':505,'Awfis Space Soln':415,
+  'Balu Forge':745,'BEL':215,'Blackbuck':385,'BLS Int':375,'BSE':4950,
+  'Car trade':870,'Coforge':6900,'Crizac':575,'Dixon Tech':19200,'Emmvee':940,
+  'Garuda Cons':162,'Geojit FS':67,'Gold Fund':49,'Gravita India':1780,
+  'Indigo':4250,'Interarch Build':1480,'Ixigo':215,'Jain Resource Rec':235,
+  'KPI Green':445,'Liquid Fund':1,'MCX':6350,'MO FS':790,'Paytm':590,
+  'Persistent':5950,'PGEL':395,'Polycab':6950,'Shailey Engg':205,
+  'TARIL':475,'Triveni Turbine':385,'Vintage Coffee':405,'Vishal Mega Mart':118,
+  'Waree Energies':2450,'Yatharth Hosp':515,'Zaggle':275,'Zomato':262,
+};
+
+let currentPrices = {...PRICE_ESTIMATES};
+let prevClosePrices = {};
+let sectorChartInst = null, benchChartInst = null;
+let analysisCache = null;
+let sortField = 'pct', sortDir = 'desc';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════════════
+const cr = v => '₹' + (Math.abs(v) >= 1e7 ? (v/1e7).toFixed(2)+'Cr' : Math.abs(v) >= 1e5 ? (v/1e5).toFixed(2)+'L' : Math.round(v).toLocaleString('en-IN'));
+const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const clr = v => v >= 0 ? 'pos' : 'neg';
+
+const SECTOR_TAG = {
+  Technology:'tag-tech',Financials:'tag-fin',Infrastructure:'tag-infra',
+  Energy:'tag-energy',Consumer:'tag-consumer',Industrial:'tag-industrial',
+  Healthcare:'tag-health',Aviation:'tag-aviation',Exchange:'tag-exchange'
+};
+const SECTOR_HEX = {
+  Technology:'#3b82f6',Financials:'#10b981',Infrastructure:'#f59e0b',
+  Energy:'#ef4444',Consumer:'#a78bfa',Industrial:'#ec4899',
+  Healthcare:'#34d399',Aviation:'#fb923c',Exchange:'#60a5fa'
+};
+const NIFTY_BENCH = {Technology:28,Financials:32,Consumer:12,Industrial:8,Energy:7,Healthcare:6,Infrastructure:5,Aviation:1,Exchange:1};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MARKET STATUS + CLOCK
+// ═══════════════════════════════════════════════════════════════════════════
+function updateClock() {
+  const ist = new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const d = new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('clockDisplay').textContent = `IST ${ist}`;
+  document.getElementById('footerTime').textContent = `${d} ${ist} IST`;
+}
+function checkMarketStatus() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  const mins = ist.getHours()*60 + ist.getMinutes();
+  const d = ist.getDay();
+  const open = d >= 1 && d <= 5 && mins >= 555 && mins <= 930;
+  const pill = document.getElementById('marketPill');
+  const dot = document.getElementById('mDot');
+  const txt = document.getElementById('mText');
+  pill.className = 'market-pill ' + (open ? 'open' : 'closed');
+  dot.className = 'pulse-dot ' + (open ? 'open' : 'closed');
+  txt.textContent = open ? 'Market Open' : 'Market Closed';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PRICE FETCH
+// ═══════════════════════════════════════════════════════════════════════════
+async function fetchPrice(sym) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}.NS?interval=1d&range=5d`;
+  const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+  try {
+    const r = await fetch(proxy, {signal: AbortSignal.timeout(6000)});
+    const outer = await r.json();
+    const d = JSON.parse(outer.contents);
+    const res = d?.chart?.result?.[0];
+    if (!res) return null;
+    const closes = res.indicators?.quote?.[0]?.close?.filter(Boolean) || [];
+    if (!closes.length) return null;
+    return {
+      price: +closes[closes.length-1].toFixed(2),
+      prevClose: closes.length > 1 ? +closes[closes.length-2].toFixed(2) : +closes[closes.length-1].toFixed(2),
+    };
+  } catch { return null; }
+}
+
+async function fetchAllPrices() {
+  const icon = document.getElementById('refreshIcon');
+  icon.classList.add('spin');
+  document.getElementById('lastUpdatedText').textContent = 'Fetching live prices...';
+  let fetched = 0;
+  const active = PORTFOLIO.filter(s => s.qty > 0);
+  await Promise.allSettled(active.map(async s => {
+    const r = await fetchPrice(s.sym);
+    if (r && r.price > 10) {
+      currentPrices[s.name] = r.price;
+      prevClosePrices[s.name] = r.prevClose;
+      fetched++;
+    }
+  }));
+  const now = new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('lastUpdatedText').textContent = `Last updated: ${now} IST · ${fetched} live prices, ${active.length - fetched} estimated`;
+  icon.classList.remove('spin');
+  computeAll();
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COMPUTE
+// ═══════════════════════════════════════════════════════════════════════════
+function computeAll() {
+  let totInv = 0, totCur = 0, totDay = 0;
+  PORTFOLIO.forEach(s => {
+    s.cmp = currentPrices[s.name] || s.entry;
+    s.prev = prevClosePrices[s.name] || s.cmp;
+    s.invested = s.qty * s.entry;
+    s.value = s.qty * s.cmp;
+    s.pnl = s.value - s.invested;
+    s.pct = s.invested > 0 ? s.pnl / s.invested * 100 : 0;
+    s.dayPnl = s.qty * (s.cmp - s.prev);
+    totInv += s.invested; totCur += s.value; totDay += s.dayPnl;
+  });
+  PORTFOLIO.forEach(s => s.weight = totCur > 0 ? s.value / totCur * 100 : 0);
+  const avgPct = PORTFOLIO.reduce((a,s) => a + s.pct, 0) / PORTFOLIO.length;
+  PORTFOLIO.forEach(s => {
+    s.avgPct = avgPct;
+    s.perf = s.pct > avgPct + 8 ? 'out' : s.pct < avgPct - 8 ? 'under' : 'neutral';
+    // Compute signal
+    if (s.pct < -20) s.signal = 'SELL';
+    else if (s.pct > 50 || s.weight > 14) s.signal = 'TRIM';
+    else if (s.pct < -10 && s.sector !== 'Financials') s.signal = 'HOLD';
+    else if (s.pct > 20 && s.pct <= 50) s.signal = 'HOLD';
+    else if (s.pct > -10 && s.pct <= 10) s.signal = 'BUY';
+    else s.signal = 'HOLD';
+  });
+  window._metrics = {totInv, totCur, totDay, avgPct,
+    totPnl: totCur - totInv,
+    retPct: totInv > 0 ? (totCur - totInv) / totInv * 100 : 0,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════════════════
+function renderAll() {
+  const m = window._metrics;
+  if (!m) return;
+  renderMetrics(m);
+  renderHoldingsTable();
+  renderSectorCharts();
+  renderRisk();
+  renderOpportunities();
+  renderOverviewGainersLosers();
+  populateSectorFilter();
+  populateRemoveSelect();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// METRICS
+// ═══════════════════════════════════════════════════════════════════════════
+function renderMetrics(m) {
+  const cagrEst = m.retPct * 1.25;
+  document.getElementById('m-value').textContent = cr(m.totCur);
+  document.getElementById('m-value').className = 'metric-val neu';
+  const dayPct = m.totCur > 0 ? m.totDay / (m.totCur - m.totDay) * 100 : 0;
+  document.getElementById('m-daypnl').textContent = (m.totDay >= 0 ? '+' : '') + cr(m.totDay);
+  document.getElementById('m-daypnl').className = 'metric-val ' + clr(m.totDay);
+  document.getElementById('m-daypnl-badge').innerHTML = `<span class="metric-badge ${clr(m.totDay)}">${pct(dayPct)}</span>`;
+  document.getElementById('m-pnl').textContent = (m.totPnl >= 0 ? '+' : '') + cr(m.totPnl);
+  document.getElementById('m-pnl').className = 'metric-val ' + clr(m.totPnl);
+  document.getElementById('m-pnl-badge').innerHTML = `<span class="metric-badge ${clr(m.retPct)}">${pct(m.retPct)}</span>`;
+  document.getElementById('m-cagr').textContent = pct(cagrEst);
+  document.getElementById('m-cagr').className = 'metric-val ' + (cagrEst >= 20 ? 'pos' : 'neg');
+  const sectors = [...new Set(PORTFOLIO.map(s => s.sector))];
+  document.getElementById('m-sectors-txt').textContent = sectors.length + ' sectors';
+  const prog = Math.min(cagrEst / 20 * 100, 100);
+  document.getElementById('progFill').style.width = prog + '%';
+  document.getElementById('progFill').style.background = cagrEst >= 20 ? 'var(--green)' : cagrEst >= 10 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('progStatus').textContent = cagrEst >= 20 ? '✓ On Track for 20% Target' : `${cagrEst.toFixed(1)}% — Below 20% Target`;
+  document.getElementById('stat-inv').textContent = cr(m.totInv);
+  document.getElementById('stat-cur').textContent = cr(m.totCur);
+  const g = m.totPnl;
+  document.getElementById('stat-gain').textContent = (g >= 0 ? '+' : '') + cr(g);
+  document.getElementById('stat-gain').className = 'stat-value ' + clr(g);
+  document.getElementById('stat-ret').textContent = pct(m.retPct);
+  document.getElementById('stat-ret').className = 'stat-value ' + clr(m.retPct);
+  document.getElementById('stat-cagr').textContent = pct(cagrEst);
+  document.getElementById('stat-cagr').className = 'stat-value ' + (cagrEst >= 20 ? 'pos' : 'neg');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HOLDINGS TABLE
+// ═══════════════════════════════════════════════════════════════════════════
+function setSortField(f) {
+  if (sortField === f) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+  else { sortField = f; sortDir = 'desc'; }
+  document.getElementById('sortField').value = sortField;
+  document.getElementById('sortDir').value = sortDir;
+  renderHoldingsTable();
+}
+
+function renderHoldingsTable() {
+  const search = document.getElementById('searchInp').value.toLowerCase();
+  const sf = document.getElementById('sectorFilter').value;
+  const sigf = document.getElementById('signalFilter').value;
+  const sort = document.getElementById('sortField').value;
+  const dir = document.getElementById('sortDir').value;
+
+  let rows = PORTFOLIO.filter(s => {
+    if (search && !s.name.toLowerCase().includes(search)) return false;
+    if (sf && s.sector !== sf) return false;
+    if (sigf && s.signal !== sigf) return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    const v = r => sort === 'name' ? r.name : sort === 'value' ? r.value : sort === 'pnl' ? r.pnl : sort === 'weight' ? r.weight : r.pct;
+    if (sort === 'name') return dir === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+    return dir === 'asc' ? v(a) - v(b) : v(b) - v(a);
+  });
+
+  document.getElementById('tableCount').textContent = rows.length + ' stocks';
+  const sigHtml = {BUY:'<span class="sig sig-buy">Buy</span>',SELL:'<span class="sig sig-sell">Sell</span>',HOLD:'<span class="sig sig-hold">Hold</span>',TRIM:'<span class="sig sig-trim">Trim</span>',WATCH:'<span class="sig sig-watch">Watch</span>'};
+  const tbody = document.getElementById('holdingsTbody');
+  tbody.innerHTML = rows.map((s, i) => {
+    const rc = s.perf === 'out' ? 'row-gain' : s.perf === 'under' ? 'row-loss' : '';
+    const tc = SECTOR_TAG[s.sector] || 'tag-tech';
+    return `<tr class="${rc}">
+      <td class="neu">${i+1}</td>
+      <td><div class="sname">${s.name}</div><div class="sticker">${s.sym}</div></td>
+      <td><span class="tag ${tc}">${s.sector}</span></td>
+      <td>${s.qty.toLocaleString()}</td>
+      <td>₹${s.entry.toLocaleString('en-IN')}</td>
+      <td class="neu">₹${s.cmp.toLocaleString('en-IN')}</td>
+      <td>${cr(s.value)}</td>
+      <td class="${clr(s.pnl)}">${s.pnl>=0?'+':''}${cr(s.pnl)}</td>
+      <td class="${clr(s.pct)}">${pct(s.pct)}</td>
+      <td class="neu">${s.weight.toFixed(1)}%</td>
+      <td>${sigHtml[s.signal] || sigHtml.HOLD}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SECTOR CHARTS
+// ═══════════════════════════════════════════════════════════════════════════
+function renderSectorCharts() {
+  const sv = {};
+  PORTFOLIO.forEach(s => sv[s.sector] = (sv[s.sector] || 0) + s.value);
+  const tot = Object.values(sv).reduce((a,b) => a+b, 0);
+  const labs = Object.keys(sv), vals = labs.map(l => sv[l] / tot * 100), cols = labs.map(l => SECTOR_HEX[l] || '#888');
+
+  if (sectorChartInst) sectorChartInst.destroy();
+  sectorChartInst = new Chart(document.getElementById('sectorChart'), {
+    type: 'doughnut',
+    data: { labels: labs, datasets: [{ data: vals, backgroundColor: cols, borderWidth: 2, borderColor: '#0d1117', hoverOffset: 10 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed.toFixed(1)}%` } } } }
+  });
+
+  document.getElementById('sectorLegend').innerHTML = labs.map((l,i) =>
+    `<span style="display:flex;align-items:center;gap:4px;font-size:11px"><span style="width:10px;height:10px;border-radius:2px;background:${cols[i]};flex-shrink:0"></span><span style="color:var(--text2)">${l}</span> <span style="color:var(--text1);font-family:var(--mono)">${vals[i].toFixed(1)}%</span></span>`
+  ).join('');
+
+  const bl = Object.keys(NIFTY_BENCH);
+  const pw = bl.map(l => (sv[l] || 0) / tot * 100);
+  const bw = bl.map(l => NIFTY_BENCH[l]);
+  if (benchChartInst) benchChartInst.destroy();
+  benchChartInst = new Chart(document.getElementById('benchChart'), {
+    type: 'bar',
+    data: { labels: bl.map(l => l.length > 8 ? l.slice(0,8) : l),
+      datasets: [
+        { label: 'Portfolio', data: pw, backgroundColor: 'rgba(0,229,176,0.65)', borderWidth: 0 },
+        { label: 'Nifty 50', data: bw, backgroundColor: 'rgba(59,130,246,0.45)', borderWidth: 0 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } } },
+      scales: { x: { ticks: { color: '#4a5568', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.04)' } }, y: { ticks: { color: '#4a5568', font: { size: 9 }, callback: v => v+'%' }, grid: { color: 'rgba(255,255,255,.05)' } } }
+    }
+  });
+
+  const rb = document.getElementById('rebalSignals');
+  rb.innerHTML = bl.map(l => {
+    const idx = bl.indexOf(l);
+    const diff = pw[idx] - bw[idx];
+    if (Math.abs(diff) < 2.5) return '';
+    const type = diff > 0 ? 'red' : 'green';
+    const icon = diff > 0 ? '⬆' : '⬇';
+    const action = diff > 0 ? `Overweight by ${Math.abs(diff).toFixed(1)}% — trim exposure` : `Underweight by ${Math.abs(diff).toFixed(1)}% — add exposure`;
+    return `<div class="flag ${type}"><div class="flag-name">${icon} ${l}</div><div class="flag-desc">${action}</div></div>`;
+  }).filter(Boolean).join('') || '<div style="padding:8px;font-size:12px;color:var(--text2)">Allocation broadly balanced vs Nifty 50.</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RISK
+// ═══════════════════════════════════════════════════════════════════════════
+function renderRisk() {
+  const m = window._metrics;
+  const portBeta = PORTFOLIO.reduce((a,s) => a + (s.beta||1.2) * (s.weight/100), 0);
+  const sharpe = ((m.retPct - 6.5) / 22).toFixed(2);
+  const top5wt = [...PORTFOLIO].sort((a,b)=>b.weight-a.weight).slice(0,5).reduce((a,s)=>a+s.weight,0);
+  document.getElementById('riskOverview').innerHTML = `
+    <div class="risk-card ${portBeta<1.2?'low':portBeta<1.5?'med':'high'}">
+      <div class="risk-lbl">Portfolio Beta</div>
+      <div class="risk-val ${portBeta<1.3?'pos':portBeta<1.6?'':'neg'}">${portBeta.toFixed(2)}</div>
+      <div class="risk-sub">vs Nifty 50</div>
+    </div>
+    <div class="risk-card med">
+      <div class="risk-lbl">Volatility (Est.)</div>
+      <div class="risk-val">~${(portBeta*18).toFixed(0)}%</div>
+      <div class="risk-sub">Annualised</div>
+    </div>
+    <div class="risk-card ${sharpe>0.8?'low':sharpe>0.3?'med':'high'}">
+      <div class="risk-lbl">Sharpe Ratio</div>
+      <div class="risk-val ${sharpe>0.5?'pos':sharpe>0?'':'neg'}">${sharpe}</div>
+      <div class="risk-sub">Risk-free: 6.5%</div>
+    </div>
+    <div class="risk-card ${top5wt<40?'low':top5wt<55?'med':'high'}">
+      <div class="risk-lbl">Concentration</div>
+      <div class="risk-val ${top5wt<45?'pos':'neg'}">${top5wt.toFixed(1)}%</div>
+      <div class="risk-sub">Top 5 holdings</div>
+    </div>`;
+
+  document.getElementById('riskTbody').innerHTML = [...PORTFOLIO].sort((a,b)=>(b.beta||1.2)-(a.beta||1.2)).map(s => {
+    const b = s.beta || 1.2;
+    const rc = b >= 1.5 ? 'neg' : b >= 1.2 ? 'neu' : 'pos';
+    const rl = b >= 1.5 ? 'High' : b >= 1.2 ? 'Medium' : 'Low';
+    const tc = SECTOR_TAG[s.sector] || 'tag-tech';
+    const range = `${s.cmp > s.entry * 0.7 ? '▬' : '▫'}`;
+    return `<tr>
+      <td><div class="sname">${s.name}</div></td>
+      <td><span class="tag ${tc}">${s.sector}</span></td>
+      <td class="${rc}">${b.toFixed(1)}</td>
+      <td><span class="sig ${b>=1.5?'sig-sell':b>=1.2?'sig-hold':'sig-buy'}">${rl}</span></td>
+      <td class="neu">${s.weight.toFixed(1)}%</td>
+      <td class="${clr(s.pct)}">${s.pct >= 0 ? '▲' : '▼'} ${Math.abs(s.pct).toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+
+  // Heatmap
+  const top10 = [...PORTFOLIO].sort((a,b)=>b.value-a.value).slice(0,8);
+  const corr = (a,b) => a.sector === b.sector ? 0.65 + Math.random()*0.2 : 0.1 + Math.random()*0.3;
+  const hc = v => v > 0.7 ? 'rgba(16,185,129,.55)' : v > 0.4 ? 'rgba(16,185,129,.25)' : v > 0.15 ? 'rgba(100,116,139,.2)' : 'rgba(239,68,68,.3)';
+  let h = `<table class="heatmap"><thead><tr><th></th>${top10.map(s=>`<th>${s.name.split(' ')[0].slice(0,6)}</th>`).join('')}</tr></thead><tbody>`;
+  top10.forEach((a,i)=>{
+    h+=`<tr><th style="text-align:left;color:var(--text3)">${a.name.split(' ')[0].slice(0,7)}</th>`;
+    top10.forEach((b,j)=>{const v=i===j?1:corr(a,b);h+=`<td style="background:${hc(v)};color:var(--text2)">${v.toFixed(2)}</td>`;});
+    h+='</tr>';
+  });
+  document.getElementById('heatmapDiv').innerHTML = h+'</tbody></table>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OPPORTUNITIES
+// ═══════════════════════════════════════════════════════════════════════════
+function renderOpportunities() {
+  const active = PORTFOLIO.filter(s => s.qty > 0).sort((a,b) => b.pct - a.pct);
+  const glHtml = (s, type) => {
+    const rec = type === 'gain'
+      ? (s.pct > 50 ? 'Book 30–40% — strong outperformer' : s.pct > 25 ? 'Trail stop-loss at –15%' : 'Hold, monitor closely')
+      : (s.pct < -25 ? 'Exit — thesis review needed' : s.pct < -15 ? 'Assess fundamentals' : 'Temp pullback, hold');
+    return `<div class="gl-row">
+      <div class="gl-left"><div class="gl-name">${s.name}</div><div class="gl-meta">${s.sector} · ${s.qty} qty</div></div>
+      <div class="gl-right"><div class="gl-pct ${clr(s.pct)}">${pct(s.pct)}</div><div class="gl-rec">${rec}</div></div>
+    </div>`;
+  };
+  document.getElementById('gainers').innerHTML = active.slice(0,5).map(s => glHtml(s,'gain')).join('');
+  document.getElementById('losers').innerHTML = [...active].reverse().slice(0,5).map(s => glHtml(s,'loss')).join('');
+
+  const flags = active.map(s => {
+    if (s.pct > 60) return {type:'red',icon:'🔴',name:s.name,msg:`Up ${s.pct.toFixed(0)}% from entry — significantly above fair value. Book 25–35% to crystallise gains.`};
+    if (s.pct < -25) return {type:'red',icon:'🚨',name:s.name,msg:`Down ${Math.abs(s.pct).toFixed(0)}% — breach of capital protection threshold. Exit unless thesis is intact.`};
+    if (s.weight > 13) return {type:'amber',icon:'⚠️',name:s.name,msg:`${s.weight.toFixed(1)}% portfolio weight — outsized position. Trim to 8–10% for risk management.`};
+    if (s.pct > 30 && s.pct <= 60) return {type:'amber',icon:'✂️',name:s.name,msg:`Up ${s.pct.toFixed(0)}% — consider trailing stop-loss to protect gains while allowing upside.`};
+    return null;
+  }).filter(Boolean).slice(0,7);
+  document.getElementById('flagsList').innerHTML = flags.map(f =>
+    `<div class="flag ${f.type}"><div class="flag-name">${f.icon} ${f.name}</div><div class="flag-desc">${f.msg}</div></div>`
+  ).join('') || '<div style="padding:8px;font-size:12px;color:var(--text2)">No critical flags at current prices.</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OVERVIEW MINI GAINERS/LOSERS
+// ═══════════════════════════════════════════════════════════════════════════
+function renderOverviewGainersLosers() {
+  const active = PORTFOLIO.filter(s => s.qty > 0).sort((a,b) => b.pct - a.pct);
+  const mini = (s, type) => `<div class="gl-row">
+    <div class="gl-left"><div class="gl-name">${s.name}</div><div class="gl-meta">${s.sector}</div></div>
+    <div class="gl-right"><div class="gl-pct ${clr(s.pct)}">${pct(s.pct)}</div><div class="gl-rec">${cr(s.value)}</div></div>
+  </div>`;
+  document.getElementById('ov-gainers').innerHTML = active.slice(0,5).map(s=>mini(s,'g')).join('');
+  document.getElementById('ov-losers').innerHTML = [...active].reverse().slice(0,5).map(s=>mini(s,'l')).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AI ANALYST — calls Anthropic API via claude-sonnet-4-20250514
+// ═══════════════════════════════════════════════════════════════════════════
+async function runPortfolioAnalysis() {
+  if (analysisCache) {
+    document.getElementById('aiOutput').style.display = 'block';
+    return;
+  }
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('aiLoadingState').style.display = 'block';
+  document.getElementById('aiOutput').style.display = 'none';
+
+  const msgs = [
+    'Scanning 39 holdings across 9 sectors...',
+    'Computing valuation multiples and momentum...',
+    'Assessing sector rotation signals...',
+    'Generating buy / hold / sell / trim recommendations...',
+    'Writing executive summary...',
+  ];
+  let mi = 0;
+  const ticker = setInterval(() => {
+    document.getElementById('aiLoadingMsg').textContent = msgs[mi % msgs.length];
+    mi++;
+  }, 2200);
+
+  const m = window._metrics;
+  const portSummary = `
+Portfolio total invested: ${cr(m.totInv)}
+Portfolio current value: ${cr(m.totCur)}
+Total unrealised P&L: ${(m.totPnl>=0?'+':'')+cr(m.totPnl)} (${pct(m.retPct)})
+Target CAGR: 20%
+Number of holdings: ${PORTFOLIO.length}
+
+Holdings (name | sector | qty | entry price ₹ | current price ₹ | P&L % | portfolio weight %):
+${PORTFOLIO.filter(s=>s.qty>0).map(s => `${s.name} | ${s.sector} | ${s.qty} | ₹${s.entry} | ₹${s.cmp.toFixed(0)} | ${s.pct.toFixed(1)}% | ${s.weight.toFixed(1)}%`).join('\n')}
+  `.trim();
+
+  const systemPrompt = `You are a senior Indian equity fund manager with 20+ years of experience managing multi-crore portfolios. You write sharp, opinionated, data-driven investment analysis. You use direct language, clear theses, and specific actionable recommendations. You understand Indian markets deeply — NSE, BSE, sectoral cycles, macroeconomic tailwinds, and SEBI regulations. Always frame recommendations with a clear investment thesis.`;
+
+  const userPrompt = `Analyse this Indian equity portfolio and provide:
+
+1. EXECUTIVE_SUMMARY: A 4–6 sentence fund manager assessment of the overall portfolio — what's working, what's not, portfolio construction quality, and whether the 20% CAGR target is achievable. Be specific and opinionated.
+
+2. KEY_INSIGHTS: Exactly 4 key insights about the portfolio. Each insight should be a specific observation (e.g. sector overweight, concentration risk, a sector tailwind, a structural concern). Format each as: INSIGHT_TITLE|INSIGHT_BODY
+
+3. STOCK_ANALYSIS: For each stock, provide a JSON array. Each object must have:
+   - "name": exact stock name from the list
+   - "signal": one of BUY / HOLD / TRIM / SELL
+   - "thesis": 2–3 sentences explaining the signal. Include: current valuation view, catalysts or risks, and specific action (e.g. 'accumulate on dips below ₹X', 'book 30% above ₹Y'). Be specific with prices where possible.
+   - "conviction": HIGH / MEDIUM / LOW
+   - "timeframe": SHORT (0–3m) / MEDIUM (3–12m) / LONG (12m+)
+
+Return EXACTLY in this format — no markdown, no extra text:
+
+EXECUTIVE_SUMMARY:
+[your summary]
+
+KEY_INSIGHTS:
+[title1]|[body1]
+[title2]|[body2]
+[title3]|[body3]
+[title4]|[body4]
+
+STOCK_ANALYSIS:
+[valid JSON array]
+
+Portfolio data:
+${portSummary}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+      })
+    });
+    const data = await resp.json();
+    const text = data.content?.[0]?.text || '';
+    clearInterval(ticker);
+    parseAndRenderAnalysis(text);
+  } catch (e) {
+    clearInterval(ticker);
+    document.getElementById('aiLoadingState').style.display = 'none';
+    document.getElementById('analyzeBtn').disabled = false;
+    alert('Analysis failed: ' + e.message + '. Ensure you are using this dashboard via claude.ai which provides API access.');
+  }
+}
+
+function parseAndRenderAnalysis(text) {
+  document.getElementById('aiLoadingState').style.display = 'none';
+  document.getElementById('aiOutput').style.display = 'block';
+
+  // Parse sections
+  const execMatch = text.match(/EXECUTIVE_SUMMARY:\s*([\s\S]*?)(?=KEY_INSIGHTS:|$)/);
+  const insightsMatch = text.match(/KEY_INSIGHTS:\s*([\s\S]*?)(?=STOCK_ANALYSIS:|$)/);
+  const stockMatch = text.match(/STOCK_ANALYSIS:\s*([\s\S]*?)(?=\n\n[A-Z]|$)/);
+
+  const execText = execMatch ? execMatch[1].trim() : 'Portfolio analysis complete.';
+  document.getElementById('aiSummaryText').textContent = execText;
+  document.getElementById('analysisTimestamp').textContent = new Date().toLocaleString('en-IN', {timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
+
+  const insightIcons = ['🎯','📊','⚡','🔍'];
+  if (insightsMatch) {
+    const lines = insightsMatch[1].trim().split('\n').filter(l => l.includes('|'));
+    document.getElementById('aiInsightsList').innerHTML = lines.slice(0,4).map((l, i) => {
+      const [title, body] = l.split('|');
+      return `<div class="insight-row">
+        <span class="insight-icon">${insightIcons[i] || '💡'}</span>
+        <div class="insight-text"><strong>${title?.trim()}</strong> — ${body?.trim()}</div>
+      </div>`;
+    }).join('');
+  }
+
+  if (stockMatch) {
+    let jsonStr = stockMatch[1].trim();
+    const jsonStart = jsonStr.indexOf('[');
+    const jsonEnd = jsonStr.lastIndexOf(']');
+    if (jsonStart !== -1 && jsonEnd !== -1) {
+      jsonStr = jsonStr.slice(jsonStart, jsonEnd + 1);
+      try {
+        const stocks = JSON.parse(jsonStr);
+        analysisCache = stocks;
+        renderStockCards(stocks);
+        // Sync signals back to portfolio
+        stocks.forEach(st => {
+          const p = PORTFOLIO.find(p => p.name === st.name);
+          if (p) p.signal = st.signal;
+        });
+        renderHoldingsTable();
+      } catch(e) {
+        document.getElementById('aiStockCards').innerHTML = '<div style="padding:20px;color:var(--text2);font-size:12px">Could not parse stock recommendations. Raw analysis displayed above.</div>';
+      }
+    }
+  }
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+const SIG_STYLE = {
+  BUY: {cls:'sig-buy', icon:'↑', bg:'rgba(16,185,129,.08)', border:'rgba(16,185,129,.2)'},
+  HOLD: {cls:'sig-hold', icon:'→', bg:'rgba(245,158,11,.06)', border:'rgba(245,158,11,.15)'},
+  TRIM: {cls:'sig-trim', icon:'✂', bg:'rgba(251,146,60,.08)', border:'rgba(251,146,60,.18)'},
+  SELL: {cls:'sig-sell', icon:'↓', bg:'rgba(239,68,68,.1)', border:'rgba(239,68,68,.22)'},
+};
+const CONV_STYLE = {HIGH:'pos', MEDIUM:'neu', LOW:'neg'};
+const TIME_LABELS = {SHORT:'Short-term (0–3m)', MEDIUM:'Medium-term (3–12m)', LONG:'Long-term (12m+)'};
+
+function renderStockCards(stocks) {
+  document.getElementById('aiProgressText').textContent = stocks.length + ' stocks analysed';
+  document.getElementById('aiStockCards').innerHTML = stocks.map(st => {
+    const port = PORTFOLIO.find(p => p.name === st.name);
+    const ss = SIG_STYLE[st.signal] || SIG_STYLE.HOLD;
+    const tc = SECTOR_TAG[port?.sector || 'Technology'] || 'tag-tech';
+    const pnlTxt = port ? `${port.pct >= 0 ? '+' : ''}${port.pct.toFixed(1)}%` : '—';
+    const pnlCls = port ? clr(port.pct) : 'neu';
+    return `<div class="analysis-card" style="border-color:${ss.border}">
+      <div class="analysis-card-hdr" style="background:${ss.bg}">
+        <div>
+          <div class="analysis-stock-name">${st.name}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+            <span class="tag ${tc}">${port?.sector || '—'}</span>
+            <span class="${pnlCls}" style="font-size:10px;font-family:var(--mono)">${pnlTxt}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="sig ${ss.cls}">${ss.icon} ${st.signal}</span>
+          <span style="font-size:9px;color:var(--text3)">${st.conviction || ''} conviction</span>
+        </div>
+      </div>
+      <div class="analysis-card-body">
+        <div class="analysis-insight">${st.thesis}</div>
+        <div class="analysis-footer">
+          <span class="analysis-meta">${TIME_LABELS[st.timeframe] || '—'}</span>
+          ${port ? `<span class="analysis-meta" style="font-family:var(--mono)">${cr(port.value)} · ${port.weight.toFixed(1)}% weight</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MANAGE
+// ═══════════════════════════════════════════════════════════════════════════
+function populateSectorFilter() {
+  const s = document.getElementById('sectorFilter');
+  const cur = s.value;
+  const sectors = [...new Set(PORTFOLIO.map(p => p.sector))].sort();
+  s.innerHTML = '<option value="">All Sectors</option>' + sectors.map(sec => `<option value="${sec}">${sec}</option>`).join('');
+  s.value = cur;
+}
+function populateRemoveSelect() {
+  document.getElementById('removeSelect').innerHTML = PORTFOLIO.map((s,i) => `<option value="${i}">${s.name} (${s.qty})</option>`).join('');
+}
+function addOrUpdateHolding() {
+  const name = document.getElementById('f-name').value.trim();
+  const sym = document.getElementById('f-ticker').value.trim().toUpperCase();
+  const qty = parseInt(document.getElementById('f-qty').value);
+  const entry = parseFloat(document.getElementById('f-entry').value);
+  const sector = document.getElementById('f-sector').value;
+  const beta = parseFloat(document.getElementById('f-beta').value) || 1.2;
+  if (!name || !sym || !qty || !entry) { document.getElementById('formMsg').textContent = 'Fill all required fields.'; return; }
+  const ei = PORTFOLIO.findIndex(s => s.name === name || s.sym === sym);
+  if (ei >= 0) { Object.assign(PORTFOLIO[ei], {name, sym, qty, entry, sector, beta}); }
+  else { PORTFOLIO.push({name, sym, qty, entry, sector, beta, cmp:entry, invested:qty*entry, value:qty*entry, pnl:0, pct:0, weight:0, signal:'HOLD', perf:'neutral'}); currentPrices[name] = entry; }
+  document.getElementById('formMsg').textContent = '✓ Saved';
+  setTimeout(() => document.getElementById('formMsg').textContent = '', 2500);
+  computeAll(); renderAll();
+}
+function removeHolding() {
+  const idx = parseInt(document.getElementById('removeSelect').value);
+  const name = PORTFOLIO[idx]?.name;
+  PORTFOLIO.splice(idx, 1);
+  document.getElementById('removeMsg').textContent = `Removed: ${name}`;
+  setTimeout(() => document.getElementById('removeMsg').textContent = '', 2500);
+  computeAll(); renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CSV EXPORT
+// ═══════════════════════════════════════════════════════════════════════════
+function downloadCSV() {
+  const headers = ['Stock','Symbol','Sector','Qty','AvgCost','CMP','Invested','Value','PNL','Return%','Weight%','Signal'];
+  const rows = PORTFOLIO.map(s => [s.name,s.sym,s.sector,s.qty,s.entry,s.cmp?.toFixed(2)||s.entry,s.invested?.toFixed(0)||0,s.value?.toFixed(0)||0,s.pnl?.toFixed(0)||0,s.pct?.toFixed(2)||0,s.weight?.toFixed(2)||0,s.signal||'HOLD']);
+  const csv = [headers,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'portfolio_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════════════════
+function showSection(id, el) {
+  document.querySelectorAll('[data-section]').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-section="${id}"]`).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'sectors') renderSectorCharts();
+  if (id === 'risk') renderRisk();
+  if (id === 'opportunities') renderOpportunities();
+  if (id === 'manage') { populateSectorFilter(); populateRemoveSelect(); }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+checkMarketStatus();
+updateClock();
+setInterval(updateClock, 1000);
+setInterval(checkMarketStatus, 60000);
+computeAll();
+renderAll();
+fetchAllPrices(); // auto-fetch on load
+</script>
+</body>
+</html>
